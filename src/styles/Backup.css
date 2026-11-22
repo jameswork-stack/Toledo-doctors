@@ -1,0 +1,57 @@
+
+.backup-page {
+  padding: 30px;
+  min-height: 100%;
+  background: #f8f7f5;
+}
+
+.backup-card {
+  max-width: 600px;
+  background: white;
+  padding: 30px;
+  border: 1px solid #e5e5e5;
+  border-radius: 12px;
+}
+
+.backup-card h1 {
+  font-size: 25px;
+  color: #493323;
+  margin-bottom: 12px;
+}
+
+.backup-card p {
+  color: #777;
+  line-height: 1.6;
+  margin-bottom: 22px;
+}
+
+.backup-card button {
+  background: #493323;
+  border: none;
+  color: white;
+  padding: 13px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.backup-card button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.backup-message {
+  margin-top: 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .backup-page {
+    padding: 15px;
+  }
+
+  .backup-card {
+    padding: 20px;
+  }
+}

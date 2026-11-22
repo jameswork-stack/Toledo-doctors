@@ -5,10 +5,25 @@ import { collection, getDocs, deleteDoc, doc, query } from "firebase/firestore";
 import { jsPDF } from "jspdf";
 import logo from "../images/logo.jpg";
 
+const formatDateForInput = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
+
+const getCurrentMonthDateRange = () => {
+  const today = new Date();
+  return {
+    from: formatDateForInput(new Date(today.getFullYear(), today.getMonth(), 1)),
+    to: formatDateForInput(new Date(today.getFullYear(), today.getMonth() + 1, 0)),
+  };
+};
+
 export default function Receipts() {
   const [transactions, setTransactions] = useState([]);
   const [currentUserRole, setCurrentUserRole] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
+  const [dateRange, setDateRange] = useState(getCurrentMonthDateRange);
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -47,20 +62,16 @@ export default function Receipts() {
       : new Date(transaction.finishedAt);
   };
 
-  const filteredTransactions = selectedDate
-    ? transactions.filter((transaction) => {
-        const date = getTransactionDate(transaction);
-        if (Number.isNaN(date.getTime())) return false;
+  const filteredTransactions = transactions.filter((transaction) => {
+    if (!transaction.finishedAt) return false;
 
-        const localDate = [
-          date.getFullYear(),
-          String(date.getMonth() + 1).padStart(2, "0"),
-          String(date.getDate()).padStart(2, "0"),
-        ].join("-");
+    const date = getTransactionDate(transaction);
+    if (Number.isNaN(date.getTime())) return false;
 
-        return localDate === selectedDate;
-      })
-    : transactions;
+    const localDate = formatDateForInput(date);
+    return (!dateRange.from || localDate >= dateRange.from)
+      && (!dateRange.to || localDate <= dateRange.to);
+  });
 
   useEffect(() => {
     fetchTransactions();
@@ -169,22 +180,37 @@ export default function Receipts() {
       <h1 className="page-title">Receipts</h1>
 
       <div className="receipts-filter">
-        <label htmlFor="receipt-date-filter">Filter by exact date</label>
-        <input
-          id="receipt-date-filter"
-          type="date"
-          value={selectedDate}
-          onChange={(event) => setSelectedDate(event.target.value)}
-        />
-        {selectedDate && (
-          <button
-            className="receipt-filter-clear"
-            type="button"
-            onClick={() => setSelectedDate("")}
-          >
-            Clear date
-          </button>
-        )}
+        <div className="receipts-filter-field">
+          <label htmlFor="receipt-date-from">From</label>
+          <input
+            id="receipt-date-from"
+            type="date"
+            value={dateRange.from}
+            onChange={(event) => setDateRange((range) => ({
+              ...range,
+              from: event.target.value,
+            }))}
+          />
+        </div>
+        <div className="receipts-filter-field">
+          <label htmlFor="receipt-date-to">To</label>
+          <input
+            id="receipt-date-to"
+            type="date"
+            value={dateRange.to}
+            onChange={(event) => setDateRange((range) => ({
+              ...range,
+              to: event.target.value,
+            }))}
+          />
+        </div>
+        <button
+          className="receipt-filter-clear"
+          type="button"
+          onClick={() => setDateRange(getCurrentMonthDateRange())}
+        >
+          This month
+        </button>
       </div>
 
       <div className="receipts-table">
@@ -204,9 +230,7 @@ export default function Receipts() {
             {filteredTransactions.length === 0 ? (
               <tr>
                 <td colSpan="7" className="receipts-empty">
-                  {selectedDate
-                    ? "No receipts found for this date."
-                    : "No receipts found."}
+                  No receipts found in this date range.
                 </td>
               </tr>
             ) : filteredTransactions.map((tx) => {

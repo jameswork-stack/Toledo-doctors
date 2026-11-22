@@ -10,6 +10,7 @@ import Reports from "./pages/Reports";
 import Receipts from "./pages/Receipts";
 import Receipt from './pages/Receipt'; // 👈 Added import
 import Login from "./pages/Login";
+import Backup from "./pages/Backup";
 
 // Styles
 import "./styles/layout.css";
@@ -40,7 +41,8 @@ function Header() {
       '/services': 'Services',
       '/transactions': 'Transactions',
       '/reports': 'Reports',
-      '/receipts': 'Receipts'
+      '/receipts': 'Receipts',
+      '/backup': 'Database Backup'
     };
 
     setPageTitle(titles[path] || 'Dashboard');
@@ -324,6 +326,7 @@ function MainLayout({ children }) {
   );
 }
 
+
 export default function App() {
   return (
     <Router>
@@ -332,19 +335,87 @@ export default function App() {
         <Route path="/login" element={<Login />} />
 
         {/* Protected */}
-        <Route path="/" element={<ProtectedRoute><MainLayout><Dashboard /></MainLayout></ProtectedRoute>} />
-        <Route path="/dashboard" element={<ProtectedRoute><MainLayout><Dashboard /></MainLayout></ProtectedRoute>} />
-        <Route path="/services" element={<ProtectedRoute><MainLayout><Services /></MainLayout></ProtectedRoute>} />
-        <Route path="/transactions" element={<ProtectedRoute><MainLayout><Transactions /></MainLayout></ProtectedRoute>} />
-        <Route path="/reports" element={<ProtectedRoute><MainLayout><Reports /></MainLayout></ProtectedRoute>} />
-        <Route path="/receipts" element={<ProtectedRoute><MainLayout><Receipts /></MainLayout></ProtectedRoute>} />
+        <Route
+          path="/"
+          element={
+            <ProtectedRoute>
+              <MainLayout><Dashboard /></MainLayout>
+            </ProtectedRoute>
+          }
+        />
 
-        {/* 👇 New Receipt Route */}
-        <Route path="/receipt/:id" element={<ProtectedRoute><Receipt /></ProtectedRoute>} />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <MainLayout><Dashboard /></MainLayout>
+            </ProtectedRoute>
+          }
+        />
 
-        {/* Redirect unknown */}
-        <Route path="*" element={<Navigate to="/login" />} />
+        <Route
+          path="/services"
+          element={
+            <ProtectedRoute>
+              <MainLayout><Services /></MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/transactions"
+          element={
+            <ProtectedRoute>
+              <MainLayout><Transactions /></MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute>
+              <MainLayout><Reports /></MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/receipts"
+          element={
+            <ProtectedRoute>
+              <MainLayout><Receipts /></MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Database Backup */}
+        <Route
+          path="/backup"
+          element={
+            <ProtectedRoute>
+              <MainLayout><Backup /></MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Individual Receipt */}
+        <Route
+          path="/receipt/:id"
+          element={
+            <ProtectedRoute>
+              <Receipt />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Redirect unknown routes */}
+        <Route
+          path="*"
+          element={<Navigate to="/login" />}
+        />
       </Routes>
     </Router>
   );
 }
+
