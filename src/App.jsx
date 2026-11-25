@@ -91,29 +91,6 @@ function Header() {
               <span>Maintenance</span>
             </button>
 
-            <button
-              className="system-info-btn"
-              type="button"
-              aria-label="System information"
-              aria-expanded={showSystemInfo}
-              aria-controls="system-info-dropdown"
-              onClick={() => setShowSystemInfo((isOpen) => !isOpen)}
-            >
-              ?
-            </button>
-
-            {showSystemInfo && (
-              <div
-                className="system-info-dropdown"
-                id="system-info-dropdown"
-                role="dialog"
-                aria-label="System information"
-              >
-                <strong>Service Management System</strong>
-                <span>Version 1.1.0.0</span>
-                <span>Developed by James Francis Rodriguez</span>
-              </div>
-            )}
           </div>
 
         </div>

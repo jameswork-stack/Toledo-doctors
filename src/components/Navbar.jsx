@@ -77,6 +77,7 @@ export default function Navbar() {
           >
             Logout
           </button>
+          
         </div>
 
         {/* Navigation */}
