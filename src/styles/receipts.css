@@ -49,6 +49,29 @@
   background: #f0f3f7;
 }
 
+.daily-report-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 14px;
+  background: white;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.daily-report-controls label {
+  font-weight: 600;
+}
+
+.daily-report-controls input {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font: inherit;
+}
+
 .receipts-table {
   background: white;
   padding: 20px;
@@ -91,6 +114,11 @@
 
 .receipt-btn:hover {
   background: #005bb5;
+}
+
+.receipt-btn:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
 }
 
 .receipt-btn.delete {

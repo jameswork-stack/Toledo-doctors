@@ -3,6 +3,7 @@ import "../styles/receipts.css";
 import { db } from "../firebase";
 import { collection, getDocs, deleteDoc, doc, query } from "firebase/firestore";
 import { jsPDF } from "jspdf";
+import { autoTable } from "jspdf-autotable";
 import logo from "../images/logo.jpg";
 
 const formatDateForInput = (date) => {
@@ -24,6 +25,7 @@ export default function Receipts() {
   const [transactions, setTransactions] = useState([]);
   const [currentUserRole, setCurrentUserRole] = useState("");
   const [dateRange, setDateRange] = useState(getCurrentMonthDateRange);
+  const [reportDate, setReportDate] = useState(() => formatDateForInput(new Date()));
 
   useEffect(() => {
     const role = localStorage.getItem("userRole");
@@ -72,6 +74,12 @@ export default function Receipts() {
     return (!dateRange.from || localDate >= dateRange.from)
       && (!dateRange.to || localDate <= dateRange.to);
   });
+
+  const dailyTransactions = transactions.filter((transaction) => (
+    transaction.finishedAt
+    && !Number.isNaN(getTransactionDate(transaction).getTime())
+    && formatDateForInput(getTransactionDate(transaction)) === reportDate
+  ));
 
   useEffect(() => {
     fetchTransactions();
@@ -163,6 +171,130 @@ export default function Receipts() {
     doc.save(`receipt-${tx.customerName}-${tx.id}.pdf`);
   };
 
+  const getTransactionSubtotal = (transaction) => {
+    if (transaction.subtotal !== undefined && transaction.subtotal !== null) {
+      return Number(transaction.subtotal) || 0;
+    }
+
+    return transaction.services?.reduce(
+      (sum, service) => sum + (Number(service.price) || 0),
+      0
+    ) || 0;
+  };
+
+  const getTransactionDiscount = (transaction, subtotal) => {
+    if (transaction.discountAmount !== undefined && transaction.discountAmount !== null) {
+      return Number(transaction.discountAmount) || 0;
+    }
+
+    const discountPercent = Number(transaction.discountPercent) || 0;
+    return Math.round((subtotal * (discountPercent / 100)) * 100) / 100;
+  };
+
+  const getTransactionTotal = (transaction, subtotal, discount) => {
+    if (transaction.total !== undefined && transaction.total !== null) {
+      return Number(transaction.total) || 0;
+    }
+
+    return Math.round((subtotal - discount) * 100) / 100;
+  };
+
+  const generateDailyReportPDF = () => {
+    if (dailyTransactions.length === 0) {
+      alert("No receipts found for the selected date.");
+      return;
+    }
+
+    const doc = new jsPDF({ orientation: "landscape" });
+    const reportDateLabel = new Date(`${reportDate}T00:00:00`).toLocaleDateString();
+    const dailySales = dailyTransactions.reduce((sum, transaction) => {
+      const subtotal = getTransactionSubtotal(transaction);
+      const discount = getTransactionDiscount(transaction, subtotal);
+      return sum + getTransactionTotal(transaction, subtotal, discount);
+    }, 0);
+
+    doc.setFontSize(18);
+    doc.setFont("helvetica", "bold");
+    doc.text("Toledo Doctors & Diagnostic Center", 14, 16);
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "normal");
+    doc.text(`Daily Receipt Report - ${reportDateLabel}`, 14, 24);
+    doc.text(`Receipts: ${dailyTransactions.length}`, 14, 31);
+
+    const rows = dailyTransactions.map((transaction) => {
+      const date = getTransactionDate(transaction);
+      const subtotal = getTransactionSubtotal(transaction);
+      const discount = getTransactionDiscount(transaction, subtotal);
+      const discountPercent = Number(transaction.discountPercent) || 0;
+      const total = getTransactionTotal(transaction, subtotal, discount);
+      const totalCost = transaction.totalCost !== undefined && transaction.totalCost !== null
+        ? Number(transaction.totalCost) || 0
+        : transaction.services?.reduce(
+          (sum, service) => sum + (Number(service.totalCost) || 0),
+          0
+        ) || 0;
+      const services = transaction.services?.map((service) => {
+        const detail = service.details || service.detail || "";
+        const name = detail ? `${service.serviceName} - ${detail}` : service.serviceName;
+        return `${name} (P${(Number(service.price) || 0).toFixed(2)})`;
+      }).join("\n") || "—";
+
+      return [
+        transaction.id,
+        transaction.customerName || "—",
+        date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        services,
+        `P${subtotal.toFixed(2)}`,
+        discountPercent > 0
+          ? `${discountPercent}% (P${discount.toFixed(2)})`
+          : `P${discount.toFixed(2)}`,
+        `P${totalCost.toFixed(2)}`,
+        `P${total.toFixed(2)}`,
+      ];
+    });
+
+    autoTable(doc, {
+      startY: 37,
+      head: [[
+        "Receipt #",
+        "Customer",
+        "Time",
+        "Services, details & prices",
+        "Subtotal",
+        "Discount",
+        "Cost",
+        "Total",
+      ]],
+      body: rows,
+      theme: "grid",
+      styles: { fontSize: 8, cellPadding: 2, overflow: "linebreak" },
+      headStyles: { fillColor: [0, 61, 122] },
+      columnStyles: {
+        0: { cellWidth: 32 },
+        1: { cellWidth: 32 },
+        2: { cellWidth: 20 },
+        3: { cellWidth: "auto" },
+        4: { cellWidth: 24 },
+        5: { cellWidth: 30 },
+        6: { cellWidth: 24 },
+        7: { cellWidth: 24 },
+      },
+      margin: { left: 14, right: 14 },
+    });
+
+    const pageHeight = doc.internal.pageSize.getHeight();
+    let totalY = doc.lastAutoTable.finalY + 10;
+    if (totalY > pageHeight - 14) {
+      doc.addPage();
+      totalY = 20;
+    }
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(12);
+    doc.text(`TOTAL SALES: P${dailySales.toFixed(2)}`, 14, totalY);
+
+    doc.save(`daily-receipts-${reportDate}.pdf`);
+  };
+
   const deleteTransaction = async (id) => {
     if (currentUserRole !== "admin") {
       alert("Only admin can delete receipts.");
@@ -178,6 +310,24 @@ export default function Receipts() {
   return (
     <div className="receipts-container">
       <h1 className="page-title">Receipts</h1>
+
+      <div className="daily-report-controls">
+        <label htmlFor="receipt-report-date">Export receipts for date</label>
+        <input
+          id="receipt-report-date"
+          type="date"
+          value={reportDate}
+          onChange={(event) => setReportDate(event.target.value)}
+        />
+        <button
+          className="receipt-btn"
+          type="button"
+          onClick={generateDailyReportPDF}
+          disabled={dailyTransactions.length === 0}
+        >
+          Export Daily PDF ({dailyTransactions.length})
+        </button>
+      </div>
 
       <div className="receipts-filter">
         <div className="receipts-filter-field">
