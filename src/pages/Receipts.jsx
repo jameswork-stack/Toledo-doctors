@@ -205,7 +205,7 @@ export default function Receipts() {
       return;
     }
 
-    const doc = new jsPDF({ orientation: "landscape" });
+    const doc = new jsPDF({ orientation: "portrait" });
     const reportDateLabel = new Date(`${reportDate}T00:00:00`).toLocaleDateString();
     const dailySales = dailyTransactions.reduce((sum, transaction) => {
       const subtotal = getTransactionSubtotal(transaction);
@@ -267,19 +267,19 @@ export default function Receipts() {
       ]],
       body: rows,
       theme: "grid",
-      styles: { fontSize: 8, cellPadding: 2, overflow: "linebreak" },
+      styles: { fontSize: 7, cellPadding: 1.5, overflow: "linebreak" },
       headStyles: { fillColor: [0, 61, 122] },
       columnStyles: {
-        0: { cellWidth: 32 },
-        1: { cellWidth: 32 },
-        2: { cellWidth: 20 },
+        0: { cellWidth: 24 },
+        1: { cellWidth: 28 },
+        2: { cellWidth: 14 },
         3: { cellWidth: "auto" },
-        4: { cellWidth: 24 },
-        5: { cellWidth: 30 },
-        6: { cellWidth: 24 },
-        7: { cellWidth: 24 },
+        4: { cellWidth: 20 },
+        5: { cellWidth: 24 },
+        6: { cellWidth: 18 },
+        7: { cellWidth: 18 },
       },
-      margin: { left: 14, right: 14 },
+      margin: { left: 10, right: 10 },
     });
 
     const pageHeight = doc.internal.pageSize.getHeight();
